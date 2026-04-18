@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АСМ · Фідбек по метриках</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap');
+  :root{--bg:#0f0f11;--surface:#17171b;--surface2:#1e1e24;--border:#2a2a35;--accent:#6c63ff;--accent2:#a78bfa;--green:#34d399;--red:#f87171;--amber:#fbbf24;--text:#e8e8f0;--muted:#6b6b80;--mono:'DM Mono',monospace;--sans:'Sora',sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh}
+  .header{padding:20px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100;background:rgba(15,15,17,.92);backdrop-filter:blur(12px)}
+  .logo{width:34px;height:34px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#fff;font-family:var(--mono)}
+  .header-title{font-size:15px;font-weight:600;letter-spacing:-.3px}
+  .header-sub{font-size:11px;color:var(--muted);margin-top:1px}
+  .header-right{margin-left:auto}
+  .demo-badge{font-size:11px;font-weight:500;padding:3px 10px;border-radius:99px;background:#2a1f00;color:var(--amber);font-family:var(--mono);border:1px solid #3a2d00}
+  .stats-bar{display:flex;border-bottom:1px solid var(--border);background:var(--surface)}
+  .stat{flex:1;padding:14px 20px;border-right:1px solid var(--border);text-align:center}
+  .stat:last-child{border-right:none}
+  .stat-val{font-size:22px;font-weight:600;font-family:var(--mono)}
+  .stat-lbl{font-size:10px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
+  .s-red{color:var(--red)}.s-amber{color:var(--amber)}.s-green{color:var(--green)}.s-blue{color:var(--accent2)}
+  .toolbar{padding:14px 32px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--surface)}
+  .filter-btn{padding:6px 14px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-family:var(--sans);font-size:12px;cursor:pointer;transition:all .15s}
+  .filter-btn:hover,.filter-btn.active{border-color:var(--accent);color:var(--accent2);background:#1a1a35}
+  .search-wrap{position:relative;margin-left:auto}
+  .search-wrap input{padding:6px 12px 6px 32px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--sans);font-size:12px;width:200px;outline:none}
+  .search-wrap input:focus{border-color:var(--accent)}
+  .search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.4}
+  .sort-select{padding:6px 10px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:11px;cursor:pointer;outline:none}
+  .gen-all-btn{padding:7px 16px;border-radius:8px;background:var(--accent);color:#fff;font-family:var(--sans);font-size:12px;font-weight:500;cursor:pointer;border:none}
+  .gen-all-btn:disabled{opacity:.4;cursor:not-allowed}
+  .main{max-width:1100px;margin:0 auto;padding:24px 32px}
+  .team-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:20px;overflow:hidden}
+  .team-head{padding:14px 18px;display:flex;align-items:center;gap:10px;cursor:pointer}
+  .team-body{display:none;border-top:1px solid var(--border);padding:16px 18px}
+  .team-body.open{display:block}
+  .expert-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:10px;overflow:hidden;animation:fadeIn .2s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .expert-card.has-bad{border-left:3px solid var(--red)}
+  .expert-card.has-warn{border-left:3px solid var(--amber)}
+  .expert-card.all-ok{border-left:3px solid var(--green)}
+  .expert-head{padding:14px 18px;display:flex;align-items:center;gap:12px;cursor:pointer}
+  .expert-avatar{width:36px;height:36px;border-radius:9px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--accent2);flex-shrink:0}
+  .expert-name{font-size:14px;font-weight:500}
+  .expert-meta{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+  .status-pills{display:flex;gap:5px;margin-left:8px;flex-wrap:wrap}
+  .spill{font-size:10px;font-weight:500;padding:2px 8px;border-radius:99px;font-family:var(--mono)}
+  .spill-red{background:#2a1010;color:var(--red);border:1px solid #3a1515}
+  .spill-amber{background:#2a2000;color:var(--amber);border:1px solid #3a2d00}
+  .spill-green{background:#0f2a1a;color:var(--green);border:1px solid #1a3a25}
+  .spill-blue{background:#1a1a35;color:var(--accent2);border:1px solid #2a2a55}
+  .gen-btn{margin-left:auto;padding:6px 12px;border-radius:7px;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:var(--sans);font-size:11px;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .gen-btn:hover{border-color:var(--accent);color:var(--accent2)}
+  .gen-btn:disabled{opacity:.4;cursor:not-allowed}
+  .gen-btn.done{border-color:var(--green);color:var(--green)}
+  .chevron{transition:transform .2s;color:var(--muted);font-size:12px;margin-left:8px}
+  .chevron.open{transform:rotate(180deg)}
+  .expert-body{display:none;border-top:1px solid var(--border)}
+  .expert-body.open{display:block}
+  .tabs{display:flex;border-bottom:1px solid var(--border);padding:0 18px;overflow-x:auto}
+  .tab{padding:10px 12px;font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .tab:hover{color:var(--text)}
+  .tab.active{color:var(--accent2);border-bottom-color:var(--accent);font-weight:500}
+  .tab-panel{display:none;padding:16px 18px}
+  .tab-panel.active{display:block}
+  .metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+  .metric-cell{background:var(--surface2);border-radius:9px;padding:10px 12px;border:1px solid var(--border)}
+  .metric-name{font-size:10px;color:var(--muted);margin-bottom:4px;font-family:var(--mono);line-height:1.3}
+  .metric-val{font-size:20px;font-weight:600;font-family:var(--mono)}
+  .val-ok{color:var(--green)}.val-warn{color:var(--amber)}.val-bad{color:var(--red)}.val-neutral{color:var(--text)}
+  .score-panel{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+  .score-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .score-big{font-size:36px;font-weight:700;font-family:var(--mono);line-height:1}
+  .score-grade{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .score-grade b{color:var(--text)}
+  .score-divider{border:none;border-top:1px solid var(--border);margin:12px 0}
+  .hint-title{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;font-family:var(--mono)}
+  .hint-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px}
+  .hint-row:last-child{border-bottom:none}
+  .hint-metric{flex:1;color:var(--text)}
+  .hint-gain{font-family:var(--mono);font-size:11px;color:var(--green)}
+  .hint-delta{font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .grade-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .grade-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-family:var(--mono);white-space:nowrap}
+  .grade-sel{padding:5px 10px;border-radius:7px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;cursor:pointer;outline:none}
+  .text-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;font-size:13px;line-height:1.85;color:var(--text);white-space:pre-wrap;min-height:80px}
+  .text-box.loading{color:var(--muted);font-style:italic}
+  .text-box.empty{color:var(--muted);font-style:italic;font-size:12px}
+  .box-actions{display:flex;gap:8px;margin-top:10px}
+  .action-btn{padding:6px 14px;border-radius:7px;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:var(--sans);font-size:11px;cursor:pointer;transition:all .2s}
+  .action-btn:hover{border-color:var(--accent2);color:var(--accent2)}
+  .action-btn.copy:hover{border-color:var(--green);color:var(--green)}
+  .notes-area{width:100%;min-height:100px;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.6;resize:vertical;outline:none}
+  .notes-area:focus{border-color:var(--accent)}
+  .notes-area::placeholder{color:var(--muted)}
+  .res-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+  .res-item{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px 14px}
+  .res-title{font-size:13px;font-weight:500}
+  .res-url{font-size:11px;color:var(--accent2);font-family:var(--mono);margin-top:2px;cursor:pointer}
+  .res-url:hover{text-decoration:underline}
+  .res-del{margin-left:auto;font-size:16px;color:var(--muted);cursor:pointer}
+  .res-del:hover{color:var(--red)}
+  .add-row{display:flex;gap:8px}
+  .add-input{flex:1;padding:7px 12px;border-radius:7px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--sans);font-size:12px;outline:none}
+  .add-input:focus{border-color:var(--accent)}
+  .add-btn{padding:7px 14px;border-radius:7px;background:var(--accent);border:none;color:#fff;font-family:var(--sans);font-size:12px;cursor:pointer}
+  .section-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;font-family:var(--mono)}
+  .sched-item{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px 14px;font-size:12px;margin-bottom:6px}
+  .sched-date{color:var(--muted);font-family:var(--mono);font-size:11px;width:80px;flex-shrink:0}
+  .sched-text{color:var(--text);flex:1}
+  .sched-del{font-size:16px;color:var(--muted);cursor:pointer}
+  .sched-del:hover{color:var(--red)}
+  .history-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:9px}
+  .history-bar label{font-size:11px;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+  .history-bar input[type=date]{padding:4px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;outline:none}
+  .history-bar button{padding:4px 10px;border-radius:6px;background:var(--accent);border:none;color:#fff;font-size:11px;cursor:pointer}
+  .history-list{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .history-chip{font-size:10px;padding:3px 8px;border-radius:99px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);cursor:pointer;transition:all .15s}
+  .history-chip:hover,.history-chip.active{border-color:var(--accent);color:var(--accent2)}
+  .empty-msg{text-align:center;padding:48px 20px;color:var(--muted);font-size:13px}
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="header"><div class="logo">A</div><div><div class="header-title">АСМ · Фідбек по метриках</div><div class="header-sub">Команда · Квітень 2025</div></div><div class="header-right"><span class="demo-badge">DEMO</span></div></div>
+<div class="stats-bar"><div class="stat"><div class="stat-val s-blue" id="st-t">0</div><div class="stat-lbl">Всього</div></div><div class="stat"><div class="stat-val s-red" id="st-b">0</div><div class="stat-lbl">Зони росту</div></div><div class="stat"><div class="stat-val s-amber" id="st-w">0</div><div class="stat-lbl">На увазі</div></div><div class="stat"><div class="stat-val s-green" id="st-o">0</div><div class="stat-lbl">В нормі</div></div><div class="stat"><div class="stat-val s-blue" id="st-g">0</div><div class="stat-lbl">Готово</div></div></div>
+<div class="toolbar"><button class="filter-btn active" onclick="setF('all',this)">Всі</button><button class="filter-btn" onclick="setF('bad',this)">Зони росту</button><button class="filter-btn" onclick="setF('warn',this)">На увазі</button><button class="filter-btn" onclick="setF('ok',this)">В нормі</button><select class="sort-select" onchange="sortBy(this.value)"><option value="score">За Score</option><option value="name">За іменем</option></select><div class="search-wrap"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" placeholder="Пошук..." oninput="sq=this.value.toLowerCase();render()"></div><button class="gen-all-btn" id="gaBtn" onclick="genAll()">Згенерувати всім</button></div>
+<div class="main"><div class="team-section"><div class="team-head" onclick="tOpen=!tOpen;render()"><span style="font-size:14px">📊</span><span style="font-size:14px;font-weight:500">Командний огляд</span><span style="margin-left:auto;font-size:11px;color:var(--muted)">Для Slack-посту</span><span class="chevron" id="tChev">▾</span></div><div class="team-body" id="tBody"><div class="text-box empty" id="tText">Натисни кнопку для командного огляду</div><div class="box-actions"><button class="action-btn" onclick="genTeam()">Згенерувати командний пост ↗</button><button class="action-btn copy" onclick="cp('tText')">Скопіювати</button></div></div></div><div id="list"></div><div class="empty-msg" id="emp" style="display:none">Нікого не знайдено</div></div>
+
+<script>
+const TH={Silver:{cr:15.35,ret:300,lc:2.5,sla:65},Amethyst:{cr:17.87,ret:1250,lc:5,sla:70},Sapphire:{cr:21,ret:2500,lc:9,sla:75},Emerald:{cr:24,ret:4200,lc:12,sla:80},Gold:{cr:27,ret:6100,lc:15,sla:85}};
+const GO=['Silver','Amethyst','Sapphire','Emerald','Gold'];
+const SM=[{k:'cr',l:'CR Free to Paid',u:'%',t:'cr',w:1},{k:'retained',l:'Retained duration',u:' хв',t:'ret',w:1},{k:'longChat',l:'Long chat days',u:'%',t:'lc',w:1},{k:'sla',l:'SLA Score',u:'%',t:'sla',w:0.5}];
+const SLA_PARTS=[{k:'positive',l:'%Positive reviews',u:'%',lo:false},{k:'reject',l:'Supply reject',u:'%',lo:true},{k:'acceptReply',l:'Accept→Reply SLA',u:'%',lo:false},{k:'reqAccept',l:'Request→Accept SLA',u:'%',lo:false},{k:'messenger',l:'Messenger answer',u:'%',lo:false},{k:'ping',l:'Ping suggestion',u:'%',lo:false},{k:'engagement',l:'Engagement coverage',u:'%',lo:false},{k:'forceBusy',l:'%Force busy',u:'%',lo:true}];
+const RAW=[{n:'Bahaiev V.',cr:18,retained:996,crRetained:2,longChat:7,positive:100,reject:0,acceptReply:91,reqAccept:99,messenger:74,ping:94,engagement:100,forceBusy:20,sla:72},{n:'Buniak T.',cr:8,retained:2420,crRetained:0,longChat:28,positive:100,reject:0,acceptReply:99,reqAccept:97,messenger:91,ping:78,engagement:100,forceBusy:11,sla:86},{n:'Dymchuk A.',cr:12,retained:1185,crRetained:3,longChat:10,positive:100,reject:0,acceptReply:98,reqAccept:96,messenger:94,ping:100,engagement:100,forceBusy:16,sla:94},{n:'Holosko O.',cr:8,retained:1609,crRetained:5,longChat:5,positive:100,reject:0,acceptReply:98,reqAccept:98,messenger:76,ping:98,engagement:91,forceBusy:6,sla:89},{n:'Hubenko A.',cr:27,retained:2858,crRetained:11,longChat:31,positive:100,reject:0,acceptReply:94,reqAccept:98,messenger:97,ping:98,engagement:99,forceBusy:7,sla:100},{n:'Kaniuk Y.',cr:3,retained:425,crRetained:5,longChat:11,positive:100,reject:4,acceptReply:95,reqAccept:91,messenger:93,ping:100,engagement:99,forceBusy:6,sla:91},{n:'Karpenko E.',cr:12,retained:104,crRetained:6,longChat:10,positive:100,reject:1,acceptReply:70,reqAccept:83,messenger:50,ping:null,engagement:97,forceBusy:8,sla:63},{n:'Kolomiiets K.',cr:8,retained:0,crRetained:0,longChat:0,positive:0,reject:12,acceptReply:86,reqAccept:63,messenger:null,ping:null,engagement:100,forceBusy:8,sla:34},{n:'Konovalov I.',cr:6,retained:0,crRetained:0,longChat:0,positive:0,reject:4,acceptReply:0,reqAccept:57,messenger:null,ping:null,engagement:90,forceBusy:1,sla:20},{n:'Kutuzau I.',cr:16,retained:2022,crRetained:7,longChat:5,positive:84,reject:0,acceptReply:52,reqAccept:100,messenger:99,ping:91,engagement:82,forceBusy:0,sla:77},{n:'Marchuk Y.',cr:4,retained:1789,crRetained:11,longChat:21,positive:82,reject:0,acceptReply:96,reqAccept:98,messenger:95,ping:100,engagement:100,forceBusy:19,sla:81},{n:'Osadchuk M.',cr:4,retained:1090,crRetained:7,longChat:10,positive:100,reject:0,acceptReply:99,reqAccept:94,messenger:93,ping:94,engagement:99,forceBusy:14,sla:94},{n:'Plysiuk R.',cr:12,retained:37,crRetained:9,longChat:0,positive:60,reject:0,acceptReply:34,reqAccept:97,messenger:100,ping:null,engagement:98,forceBusy:4,sla:57},{n:'Shabaltas V.',cr:10,retained:2978,crRetained:6,longChat:18,positive:95,reject:0,acceptReply:99,reqAccept:99,messenger:98,ping:85,engagement:98,forceBusy:13,sla:94},{n:'Sharan Y.',cr:15,retained:296,crRetained:4,longChat:3,positive:100,reject:0,acceptReply:55,reqAccept:100,messenger:75,ping:100,engagement:86,forceBusy:0,sla:77},{n:'Talachenko V.',cr:17,retained:1766,crRetained:4,longChat:14,positive:80,reject:0,acceptReply:96,reqAccept:94,messenger:96,ping:86,engagement:77,forceBusy:13,sla:86},{n:'Vyhovska A.',cr:15,retained:356,crRetained:1,longChat:4,positive:29,reject:0,acceptReply:87,reqAccept:96,messenger:92,ping:100,engagement:100,forceBusy:5,sla:83},{n:'Zhdanov D.',cr:14,retained:817,crRetained:6,longChat:3,positive:90,reject:1,acceptReply:90,reqAccept:98,messenger:94,ping:75,engagement:90,forceBusy:21,sla:72}];
+
+let E=RAW.map(e=>({...e,name:e.n,fb:null,call:null,notes:'',res:[],sched:[],history:[],open:false,tab:'metrics',baseGrade:'Silver',targetGrade:'Amethyst'}));
+let fil='all',sq='',tOpen=false;
+
+function sc(e){let t=0;const d=[];SM.forEach(m=>{const v=e[m.k];if(v==null)return;let p=0;GO.forEach(g=>{if(v>=TH[g][m.t])p+=m.w});t+=p;const mx=5*m.w;const ng=GO.find(g=>v<TH[g][m.t]);d.push({l:m.l,k:m.k,p:Math.round(p*10)/10,mx,v,u:m.u,ng,nv:ng?TH[ng][m.t]:null,w:m.w})});return{s:Math.round(t*10)/10,d}}
+function gr(s){if(s>=12)return'Gold';if(s>=11)return'Emerald';if(s>=8)return'Sapphire';if(s>=5)return'Amethyst';if(s>=3)return'Silver';return'Below'}
+function slaBad(e){return SLA_PARTS.filter(m=>{const v=e[m.k];if(v==null)return false;if(m.lo)return m.k==='reject'?v>2:v>20;return v<80})}
+function ov(e){
+  const tg=e.targetGrade;const thr=TH[tg];if(!thr)return'ok';
+  let issues=0;
+  SM.forEach(m=>{const v=e[m.k];if(v==null)return;if(v<thr[m.t])issues++});
+  const sb=slaBad(e);
+  if(issues>=3||sb.length>3)return'bad';
+  if(issues>0||sb.length>0)return'warn';
+  return'ok';
+}
+function ini(n){return n.split(' ').map(p=>p[0]||'').join('').toUpperCase().slice(0,2)}
+
+function stats(){document.getElementById('st-t').textContent=E.length;document.getElementById('st-b').textContent=E.filter(e=>ov(e)==='bad').length;document.getElementById('st-w').textContent=E.filter(e=>ov(e)==='warn').length;document.getElementById('st-o').textContent=E.filter(e=>ov(e)==='ok').length;document.getElementById('st-g').textContent=E.filter(e=>e.fb||e.call).length}
+function setF(f,b){fil=f;document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');render()}
+function sortBy(b){if(b==='name')E.sort((a,b)=>a.name.localeCompare(b.name));if(b==='score')E.sort((a,b)=>sc(b).s-sc(a).s);render()}
+
+function render(){
+  const l=document.getElementById('list');l.innerHTML='';
+  let vis=E.filter(e=>{if(sq&&!e.name.toLowerCase().includes(sq))return false;const o=ov(e);if(fil==='bad')return o==='bad';if(fil==='warn')return o==='warn';if(fil==='ok')return o==='ok';return true});
+  document.getElementById('emp').style.display=vis.length?'none':'block';
+  vis.forEach(e=>l.appendChild(card(e)));
+  document.getElementById('tChev').className='chevron'+(tOpen?' open':'');
+  document.getElementById('tBody').className='team-body'+(tOpen?' open':'');
+  stats();
+}
+
+function card(e){
+  const i=E.indexOf(e),{s,d}=sc(e),dynG=gr(s),o=ov(e),sb=slaBad(e);
+  const thr=TH[e.targetGrade];
+  let targetIssues=0;SM.forEach(m=>{const v=e[m.k];if(v!=null&&v<thr[m.t])targetIssues++});
+  const el=document.createElement('div');
+  el.className='expert-card '+(o==='bad'?'has-bad':o==='warn'?'has-warn':'all-ok');el.id='c-'+i;
+  const tabs={metrics:'Метрики',feedback:'Фідбек',call:'Дзвінок',notes:'Нотатки',resources:'Ресурси',schedule:'Schedule',history:'Динаміка'};
+  el.innerHTML=`<div class="expert-head" onclick="tog(${i})"><div class="expert-avatar">${ini(e.name)}</div><div style="flex:1;min-width:0"><div class="expert-name">${e.name}</div><div class="expert-meta">Базовий: ${e.baseGrade} · Ціль: ${e.targetGrade} · Score ${s} (${dynG})</div></div><div class="status-pills"><span class="spill spill-blue">${s} балів</span>${targetIssues>0?`<span class="spill spill-red">${targetIssues} до цілі</span>`:''}${sb.length?`<span class="spill spill-amber">${sb.length} SLA</span>`:''}${o==='ok'?'<span class="spill spill-green">OK</span>':''}</div><button class="gen-btn ${e.fb?'done':''}" onclick="event.stopPropagation();genFb(${i})">${e.fb?'Оновити':'Генерувати ↗'}</button><span class="chevron ${e.open?'open':''}">▾</span></div>
+  <div class="expert-body ${e.open?'open':''}">
+    <div class="tabs">${Object.keys(tabs).map(t=>`<div class="tab ${e.tab===t?'active':''}" onclick="stab(${i},'${t}')">${tabs[t]}</div>`).join('')}</div>
+    ${e.tab==='metrics'?`<div class="tab-panel active">${scorePanel(e,i)}<div class="section-lbl">Scored метрики (дають бали)</div><div class="metrics-grid">${mHTML(e,true)}</div><div class="section-lbl" style="margin-top:12px">SLA складові</div><div class="metrics-grid">${mHTML(e,false)}</div></div>`:''}
+    ${e.tab==='feedback'?`<div class="tab-panel active"><div class="text-box ${e.fb?'':'empty'}" id="fb-${i}">${e.fb||'Натисни "Генерувати ↗"'}</div><div class="box-actions"><button class="action-btn copy" onclick="cp('fb-${i}')">Скопіювати</button><button class="action-btn" onclick="genFb(${i})">Оновити ↗</button></div></div>`:''}
+    ${e.tab==='call'?`<div class="tab-panel active"><div class="text-box ${e.call?'':'empty'}" id="cl-${i}">${e.call||'Натисни "Підготувати кол"'}</div><div class="box-actions"><button class="action-btn" onclick="genCall(${i})">Підготувати кол ↗</button><button class="action-btn copy" onclick="cp('cl-${i}')">Скопіювати</button></div></div>`:''}
+    ${e.tab==='notes'?`<div class="tab-panel active"><div class="section-lbl">Нотатки АСМ</div><textarea class="notes-area" placeholder="Контекст, що пробували..." onchange="E[${i}].notes=this.value">${e.notes}</textarea></div>`:''}
+    ${e.tab==='resources'?`<div class="tab-panel active"><div class="section-lbl">Ресурси</div><div class="res-list" id="rl-${i}">${rHTML(e,i)}</div><div class="add-row"><input class="add-input" id="rt-${i}" placeholder="Назва"><input class="add-input" id="ru-${i}" placeholder="https://..."><button class="add-btn" onclick="addR(${i})">+</button></div></div>`:''}
+    ${e.tab==='schedule'?`<div class="tab-panel active"><div class="section-lbl">Порушення графіку</div><div id="sl-${i}">${shHTML(e,i)}</div><div class="add-row"><input class="add-input" id="sd-${i}" type="date"><input class="add-input" id="sw-${i}" placeholder="Що сталось..."><button class="add-btn" onclick="addSh(${i})">+</button></div></div>`:''}
+    ${e.tab==='history'?`<div class="tab-panel active"><div class="section-lbl">Збереження динаміки</div><div class="history-bar"><label>Дата:</label><input type="date" id="hd-${i}"><label>Мітка:</label><input class="add-input" id="hl-${i}" placeholder="Наприклад: Тиждень 1, Квітень..." style="width:160px"><button class="add-btn" onclick="saveHistory(${i})">Зберегти</button></div>${histHTML(e,i)}</div>`:''}
+  </div>`;return el;
+}
+
+function scorePanel(e,i){
+  const{s,d}=sc(e),dynG=gr(s);
+  const thr=TH[e.targetGrade];
+  const pct=Math.round(s/17.5*100),col=pct>=70?'var(--green)':pct>=40?'var(--amber)':'var(--red)';
+  const targetIssues=[];
+  SM.forEach(m=>{const v=e[m.k];if(v!=null&&v<thr[m.t])targetIssues.push({l:m.l,v,need:thr[m.t],u:m.u,w:m.w})});
+  return`<div class="score-panel"><div class="score-top"><div><div class="score-big" style="color:${col}">${s}</div><div style="font-size:12px;color:var(--muted);margin-top:4px">балів · ${dynG}</div></div><div style="flex:1"><div class="grade-row"><span class="grade-label">Базовий:</span><select class="grade-sel" onclick="event.stopPropagation()" onchange="E[${i}].baseGrade=this.value;E[${i}].fb=null;render()">${GO.map(g=>`<option ${g===e.baseGrade?'selected':''}>${g}</option>`).join('')}</select><span class="grade-label" style="margin-left:12px">Ціль:</span><select class="grade-sel" onclick="event.stopPropagation()" onchange="E[${i}].targetGrade=this.value;E[${i}].fb=null;render()">${GO.map(g=>`<option ${g===e.targetGrade?'selected':''}>${g}</option>`).join('')}</select></div>${targetIssues.length?`<div class="score-grade">До <b>${e.targetGrade}</b>: <b>${targetIssues.length}</b> scored метрик нижче порогу</div>`:`<div class="score-grade" style="color:var(--green)">Всі scored метрики відповідають цілі ${e.targetGrade} ✓</div>`}</div><div style="text-align:right">${d.map(x=>`<div style="font-size:10px;color:var(--muted);font-family:var(--mono)">${x.l}: <b style="color:${x.p>=x.mx?'var(--green)':'var(--text)'}"> ${x.p}/${x.mx}</b></div>`).join('')}</div></div>${targetIssues.length?`<hr class="score-divider"><div class="hint-title">Що потрібно для цілі ${e.targetGrade}</div>${targetIssues.map(h=>`<div class="hint-row"><span class="hint-metric">${h.l}: ${h.v}${h.u} → потрібно ${h.need}${h.u}</span><span class="hint-delta">(+${Math.round((h.need-h.v)*10)/10}${h.u})</span><span class="hint-gain">+${h.w} бал</span></div>`).join('')}`:''}</div>`;
+}
+
+function mHTML(e,scored){
+  const thr=TH[e.targetGrade];
+  if(scored)return SM.map(m=>{const v=e[m.k];if(v==null)return`<div class="metric-cell"><div class="metric-name">${m.l}</div><div class="metric-val val-neutral">—</div></div>`;const p=Math.round(GO.filter(g=>v>=TH[g][m.t]).length*m.w*10)/10;const meetsTarget=v>=thr[m.t];const c=meetsTarget?'val-ok':(v>=thr[m.t]*0.9?'val-warn':'val-bad');return`<div class="metric-cell"><div class="metric-name">${m.l}</div><div class="metric-val ${c}">${v}${m.u}</div><div style="font-size:9px;margin-top:3px;color:${meetsTarget?'var(--green)':'var(--muted)'};font-family:var(--mono)">${meetsTarget?'✓':'○'} ${p} бал${m.w===0.5?' (×0.5)':''} · ціль: ${thr[m.t]}${m.u}</div></div>`}).join('');
+  return SLA_PARTS.map(m=>{const v=e[m.k];if(v==null)return`<div class="metric-cell"><div class="metric-name">${m.l}</div><div class="metric-val val-neutral">—</div></div>`;let c;if(m.lo){c=m.k==='reject'?(v>5?'val-bad':v>2?'val-warn':'val-ok'):(v>20?'val-bad':v>15?'val-warn':'val-ok')}else{c=v<80?'val-bad':v<90?'val-warn':'val-ok'}return`<div class="metric-cell"><div class="metric-name">${m.l}</div><div class="metric-val ${c}">${v}${m.u}</div></div>`}).concat([`<div class="metric-cell"><div class="metric-name">CR to Retained</div><div class="metric-val val-neutral">${e.crRetained!=null?e.crRetained+'%':'—'}</div></div>`]).join('');
+}
+
+function rHTML(e,i){if(!e.res.length)return'<div style="font-size:12px;color:var(--muted)">Ще немає</div>';return e.res.map((r,j)=>`<div class="res-item"><div><div class="res-title">${r.t}</div><div class="res-url" onclick="window.open('${r.u}')">${r.u}</div></div><span class="res-del" onclick="rmR(${i},${j})">×</span></div>`).join('')}
+function shHTML(e,i){if(!e.sched.length)return'<div style="font-size:12px;color:var(--muted)">Немає порушень</div>';return e.sched.map((s,j)=>`<div class="sched-item"><span class="sched-date">${s.d}</span><span class="sched-text">${s.t}</span><span class="sched-del" onclick="rmSh(${i},${j})">×</span></div>`).join('')}
+function histHTML(e,i){
+  if(!e.history.length)return'<div style="font-size:12px;color:var(--muted);padding:8px 0">Ще немає збережених даних. Збережи поточні метрики щоб відстежувати динаміку.</div>';
+  return`<div class="history-list">${e.history.map((h,j)=>`<span class="history-chip" onclick="showHist(${i},${j})">${h.label} (${h.date})</span>`).join('')}</div><div id="hdetail-${i}" style="font-size:12px;color:var(--muted);padding:4px 0"></div>`;
+}
+
+function tog(i){E[i].open=!E[i].open;render()}
+function stab(i,t){E[i].tab=t;render()}
+function addR(i){const t=document.getElementById('rt-'+i).value.trim(),u=document.getElementById('ru-'+i).value.trim();if(!t||!u)return;E[i].res.push({t,u});render()}
+function rmR(i,j){E[i].res.splice(j,1);render()}
+function addSh(i){const d=document.getElementById('sd-'+i).value,t=document.getElementById('sw-'+i).value.trim();if(!d||!t)return;E[i].sched.push({d,t});render()}
+function rmSh(i,j){E[i].sched.splice(j,1);render()}
+function saveHistory(i){
+  const d=document.getElementById('hd-'+i).value;
+  const l=document.getElementById('hl-'+i).value.trim()||d;
+  if(!d)return;
+  const e=E[i];
+  e.history.push({date:d,label:l,cr:e.cr,retained:e.retained,longChat:e.longChat,sla:e.sla,score:sc(e).s,positive:e.positive,reject:e.reject,acceptReply:e.acceptReply,reqAccept:e.reqAccept,messenger:e.messenger,ping:e.ping,engagement:e.engagement,forceBusy:e.forceBusy});
+  render();
+}
+function showHist(i,j){
+  const h=E[i].history[j];
+  const el=document.getElementById('hdetail-'+i);
+  if(!el)return;
+  el.innerHTML=`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px 14px;margin-top:8px"><b>${h.label}</b> (${h.date}) · Score: ${h.score}<br>CR: ${h.cr}% · Retained: ${h.retained} хв · Long chat: ${h.longChat}% · SLA: ${h.sla}%<br>Positive: ${h.positive}% · Reject: ${h.reject}% · Accept→Reply: ${h.acceptReply}% · Messenger: ${h.messenger||'—'}%</div>`;
+}
+
+const ADVICE={
+cr:`Ключові поради по CR:
+1. Встановлення контакту та емпатія: починай чат із теплої, емоційної фрази та звертайся до користувача на ім'я, або у відповідях згадуй імена людей, про яких йде мова. Демонструй цінність своїх інсайтів з перших секунд. Швидко створюй емоційний зв'язок та валідуй почуття юзера.
+2. Структура відповіді (формула): спочатку чітка відповідь на запит одразу, а вже потім переходь до поглибленого опису. Баланс позитиву та негативу: ЗАВЖДИ починай з позитивної інформації. Уникай затягування, зберігай темп.
+3. Нарощування інтриги та утримання: залишай місце для продовження. Використовуй оферні енгейджменти під кінець каунтеру. Слідкуй за таймером, щоб встигнути відправити фінальний гачок.
+Уникати: надто негативного рідингу, нечітких висновків, крапок у кінці речень (три крапки створять інтригу!)`,
+retained:`Ключові поради по Retained:
+1. Будувати діалог так, щоб після кожного блоку додавати уточнення або новий кут розгляду (метод "чому/що це означає далі").
+2. В складних кейсах спочатку валідувати почуття користувача, а потім структурувати хаос покроково.
+3. Універсальна формула для лонгів: чітка відповідь на питання + відкрите питання до юзера + реакція на інформацію від юзера + нова пропозиція для розкладу → повертаємось до першого пункту.
+4. Створити та вести власну таблицю юзерів 25+ хв для подальшого пінгування.
+5. Проаналізувати власні минулі довгі чати.
+Додатково: щотижня додавати мінімум 2 запити у Whale Database, записуватися на менторські сесії.`,
+crRetained:`Поради по CR to Retained:
+1. Робити пінги регулярними, персоналізованими та емоційно залучаючими.
+2. Використовувати китову таблицю для фіксації апдейтів по потенційним постійним клієнтам.
+3. Пінгувати не лише "китів", а й нових користувачів, які мають потенціал повернутися.
+4. Замість загальних питань у пінгах використовувати інтригу.`,
+longChat:`Поради по Long chat days:
+1. Робити пінги регулярними, персоналізованими та емоційно залучаючими.
+2. Використовувати китову таблицю для фіксації апдейтів.
+3. Пінгувати не лише "китів", а й нових користувачів з потенціалом.
+4. Замість загальних питань — інтрига.
+5. Важливо чітко визначити тип юзера перед вами (емоційний, прагматичний, нерішучий, інтерактивний, орієнтований на рішення) — для цього є ресурси в базі.
+Додатково: щотижня 2 запити у Whale Database, менторські сесії.`,
+positive:`Поради по %Positive reviews:
+1. Повідомляйте негативну інформацію м'яко та підтримувально.
+2. Використовуйте теплий, емоційний тон та звертайтеся на ім'я.
+3. Уникай формулювань, що засуджують почуття користувача.
+4. Відповідь повинна бути чітка та персоналізована.
+5. Не підтверджуй вплив "темної магії".
+6. Не давай нереалістичних обіцянок.
+7. У випадках насильства або загрози життю м'яко спрямовуй до фахівців.
+8. Слідкувати за темпом відповідей.
+Додатково: систематично переглядати відгуки та оцінки від QC.`,
+reject:`Supply reject rate: відхиляти чати категорично заборонено! В разі технічних проблем — репортити через сапорт.`,
+acceptReply:`Accept→Reply SLA: спочатку шорт-карт з привітанням, тільки потім читаємо та ознайомлюємось з запитом. Підготувати шорткарти-привітання, щоб надавати першу відповідь протягом 10 секунд. В метрику зараховується КОЖНЕ повернення юзера і початок чату.`,
+reqAccept:`Request→Accept SLA: приймати чат в межах 5 секунд.`,
+messenger:`Messenger answer rate:
+1. Необхідно перевіряти месенджер на початку кожної зміни, протягом зміни та під кінець.
+2. При критичних просадках — забезпечити відповіді навіть у дні без основних змін (48-годинний ліміт). Підготувати шорткарт з повідомленням про вихідний.
+3. Знати де в інтерфейсі відображаються нові повідомлення, ставити фільтр "unread".
+4. Якщо повідомлення "губляться" — негайно репортити через сапорт та повідомляти ASM.`,
+ping:`Ping suggestion: пінги першочергово користувачам з вкладки Mandatory, перевіряти протягом зміни.`,
+engagement:`Engagement coverage: обов'язково відправляти кінцевий енгейджмент + повідомлення після закінчення чату.`,
+forceBusy:`%Force busy: не зловживати кнопкою busy, використовувати відповідні тогли суто за призначенням.`
+};
+
+async function api(p){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:p}]})});const d=await r.json();return d.content?.map(b=>b.text||'').join('')||'Помилка'}
+
+function fbP(e){const{s,d}=sc(e),sb=slaBad(e),thr=TH[e.targetGrade],shTxt=e.sched.length?e.sched.map(x=>`${x.d}: ${x.t}`).join('; '):'немає';
+const targetIssues=[];SM.forEach(m=>{const v=e[m.k];if(v!=null&&v<thr[m.t])targetIssues.push(`${m.l}: ${v}${m.u} (ціль: ${thr[m.t]}${m.u})`)});
+const adviceBlocks=[];
+if(targetIssues.some(x=>x.includes('CR')))adviceBlocks.push(ADVICE.cr);
+if(targetIssues.some(x=>x.includes('Retained')))adviceBlocks.push(ADVICE.retained);
+if(targetIssues.some(x=>x.includes('Long chat')))adviceBlocks.push(ADVICE.longChat);
+sb.forEach(m=>{if(ADVICE[m.k])adviceBlocks.push(ADVICE[m.k])});
+return`Ти — Advisor Success Manager. Теплий фідбек для 1-on-1.
+
+ЕДВАЙЗОР: ${e.name}
+БАЗОВИЙ ГРЕЙД: ${e.baseGrade} | ЦІЛЬ (бажаний): ${e.targetGrade}
+Score: ${s} балів (динамічний грейд: ${gr(s)})
+Score розбивка: ${d.map(x=>`${x.l}: ${x.p}/${x.mx}`).join(', ')}
+SCORED МЕТРИКИ: CR ${e.cr}%, Retained ${e.retained}хв, Long chat ${e.longChat}%, SLA ${e.sla}%
+НЕ ВІДПОВІДАЮТЬ ЦІЛІ ${e.targetGrade}: ${targetIssues.join(', ')||'все відповідає'}
+SLA СКЛАДОВІ З УВАГОЮ: ${sb.map(m=>`${m.l}: ${e[m.k]}${m.u}`).join(', ')||'все ок'}
+Schedule: ${shTxt}
+${e.notes?`Нотатки: ${e.notes}`:''}
+
+ПОРАДИ ДЛЯ ВИКОРИСТАННЯ (строго ці, нічого від себе не додавай):
+${adviceBlocks.join('\n\n')}
+
+СТРУКТУРА (строго):
+1. Загальна картина (2 речення, позитивно)
+2. СИЛЬНІ СТОРОНИ ПЕРШИМИ — цифри, похвала
+3. Зони росту — м'яко, конкретна порада зі списку вище. Без посилань.
+4. Фокус на місяць — топ-2 з цифрами відносно цілі ${e.targetGrade}
+5. Мотивація
+
+ЗАБОРОНЕНО: "проблема","падіння","погано","просідання", посилання. Тон тепло. Мова: українська.`}
+
+function clP(e){const{s}=sc(e),sb=slaBad(e),shTxt=e.sched.length?e.sched.map(x=>`${x.d}: ${x.t}`).join('; '):'немає';
+return`Ти — Advisor Success Manager, готуєшся до дзвінку.
+
+ЕДВАЙЗОР: ${e.name} | Базовий: ${e.baseGrade} | Ціль: ${e.targetGrade} | Score ${s} (${gr(s)})
+SCORED: CR ${e.cr}%, Retained ${e.retained}хв, Long chat ${e.longChat}%, SLA ${e.sla}%
+SLA УВАГА: ${sb.map(m=>`${m.l}: ${e[m.k]}${m.u}`).join(', ')||'все ок'}
+Schedule: ${shTxt}
+${e.notes?`Контекст: ${e.notes}`:''}
+
+Проаналізуй едвайзора, запропонуй теми для колу:
+- Якщо schedule порушення — включи обов'язково
+- Якщо SLA просідає — блокери
+- Якщо все ок — мотивація, кар'єра
+- Враховуй різницю між базовим і бажаним грейдом
+
+Формат: пронумерований список (3-10 питань). Тег: (стан)/(мотивація)/(блокер)/(клієнти)/(кар'єра)/(schedule). Щиро, розмовно. Мова: українська.`}
+
+function tmP(){const all=E.map(e=>{const{s}=sc(e);return`${e.name}: ${s}б (${gr(s)}), ціль ${e.targetGrade}, CR${e.cr}% Ret${e.retained} LC${e.longChat}% SLA${e.sla}%${slaBad(e).length?' [SLA!]':''}`});
+return`Ти — ASM. Командний огляд для Slack.
+
+КОМАНДА (${E.length}):
+${all.join('\n')}
+
+Створи:
+1. Загальна картина: розподіл по грейдах, середній score
+2. Топ-3 метрики де команда просідає + конкретні поради (без посилань)
+3. Відзначити кращих
+4. Фокус на місяць
+
+Формат: готовий Slack-пост. Мотивуючий, з цифрами. Мова: українська.`}
+
+async function genFb(i){E[i].open=true;E[i].tab='feedback';render();const el=document.getElementById('fb-'+i);if(el){el.className='text-box loading';el.textContent='Генерую...'}try{E[i].fb=await api(fbP(E[i]))}catch{E[i].fb='Помилка.'}render()}
+async function genCall(i){E[i].open=true;E[i].tab='call';render();const el=document.getElementById('cl-'+i);if(el){el.className='text-box loading';el.textContent='Готую кол...'}try{E[i].call=await api(clP(E[i]))}catch{E[i].call='Помилка.'}render()}
+async function genTeam(){tOpen=true;render();const el=document.getElementById('tText');el.className='text-box loading';el.textContent='Аналізую команду...';try{const t=await api(tmP());el.className='text-box';el.textContent=t}catch{el.className='text-box';el.textContent='Помилка.'}}
+async function genAll(){const b=document.getElementById('gaBtn');b.disabled=true;const todo=E.filter(e=>!e.fb);for(let i=0;i<todo.length;i++){b.textContent=`${i+1}/${todo.length}...`;await genFb(E.indexOf(todo[i]));await new Promise(r=>setTimeout(r,300))}b.disabled=false;b.textContent='Згенерувати всім'}
+function cp(id){const el=document.getElementById(id);if(!el)return;navigator.clipboard.writeText(el.textContent).then(()=>{const p=el.closest('.tab-panel,.team-body');p?.querySelectorAll('.action-btn.copy').forEach(b=>{b.textContent='✓';setTimeout(()=>b.textContent='Скопіювати',2000)})})}
+// ══════ localStorage persistence ══════
+const STORAGE_KEY='asm_tool_data';
+function saveData(){
+  const data=E.map(e=>({name:e.name,baseGrade:e.baseGrade,targetGrade:e.targetGrade,notes:e.notes,res:e.res,sched:e.sched,history:e.history,fb:e.fb,call:e.call}));
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data))}catch(e){}
+}
+function loadData(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw)return;
+    const data=JSON.parse(raw);
+    data.forEach(saved=>{
+      const exp=E.find(e=>e.name===saved.name);
+      if(!exp)return;
+      if(saved.baseGrade)exp.baseGrade=saved.baseGrade;
+      if(saved.targetGrade)exp.targetGrade=saved.targetGrade;
+      if(saved.notes)exp.notes=saved.notes;
+      if(saved.res&&saved.res.length)exp.res=saved.res;
+      if(saved.sched&&saved.sched.length)exp.sched=saved.sched;
+      if(saved.history&&saved.history.length)exp.history=saved.history;
+      if(saved.fb)exp.fb=saved.fb;
+      if(saved.call)exp.call=saved.call;
+    });
+  }catch(e){}
+}
+// Auto-save after any change
+const _origRender=render;
+render=function(){_origRender();saveData()};
+// Load on start
+loadData();
+sortBy('score');render();
+</script>
+</body>
+</html>
